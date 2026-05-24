@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Life Planner Pro</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+    
+    <style>
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:var(--font-sans, system-ui, -apple-system, sans-serif);color:var(--color-text-primary);background-color:#fcfcfc;}
+    .app{padding:1rem 1.25rem; max-width: 800px; margin: 0 auto;}
+    .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;flex-wrap:wrap;gap:8px;}
+    .app-title{font-size:18px;font-weight:600;display:flex;align-items:center;gap:8px;color:#185FA5;}
+    .nav-tabs{display:flex;gap:5px;flex-wrap:wrap;}
+    .nt{padding:6px 13px;border-radius:var(--border-radius-md, 6px);border:0.5px solid var(--color-border-secondary, #ccc);background:transparent;color:var(--color-text-secondary, #555);cursor:pointer;font-size:12px;font-family:inherit;transition:all .15s;display:flex;align-items:center;gap:4px;}
+    .nt.on{background:var(--color-text-primary, #111);color:var(--color-background-primary, #fff);border-color:transparent;}
+    .nt:hover:not(.on){background:var(--color-background-secondary, #eee);}
+    .sec{display:none;}.sec.on{display:block;}
+
+    /* CALENDAR */
+    .cal-header{display:flex;align-items:center;gap:10px;margin-bottom:1rem;}
+    .cal-month{font-size:15px;font-weight:500;flex:1;}
+    .cal-nav{padding:5px 10px;font-size:12px;cursor:pointer;border-radius:6px;border:1px solid #ddd;background:#fff;}
+    .view-switch{display:flex;gap:4px;margin-bottom:1rem;}
+    .vs{padding:5px 11px;border-radius:var(--border-radius-md, 6px);border:0.5px solid var(--color-border-secondary, #ccc);background:transparent;color:#555;cursor:pointer;font-size:12px;}
+    .vs.on{background:#eee;color:#000;border-color:#999;}
+    .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:0.5px solid #ddd;border-radius:8px;overflow:hidden;}
+    .cal-day-hdr{background:#f5f5f5;padding:6px 0;text-align:center;font-size:11px;color:#666;border-bottom:0.5px solid #ddd;}
+    .cal-cell{min-height:72px;padding:5px 6px;border-right:0.5px solid #ddd;border-bottom:0.5px solid #ddd;cursor:pointer;transition:background .1s;vertical-align:top;}
+    .cal-cell:nth-child(7n){border-right:none;}
+    .cal-cell:hover{background:#f9f9f9;}
+    .cal-cell.other{opacity:.38;}
+    .cal-cell.today .cal-num{background:#111;color:#fff;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;}
+    .cal-cell.selected{background:#e6f1fb;}
+    .cal-num{font-size:12px;font-weight:500;margin-bottom:3px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;}
+    .ev-dot{font-size:10px;padding:1px 5px;border-radius:3px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+    .ev-work{background:#E6F1FB;color:#0C447C;}
+    .ev-health{background:#E1F5EE;color:#085041;}
+    .ev-finance{background:#FAEEDA;color:#633806;}
+    .ev-life{background:#EEEDFE;color:#3C3489;}
+    .ev-urgent{background:#FCEBEB;color:#791F1F;}
+
+    /* WEEK VIEW */
+    .week-grid{display:grid;grid-template-columns:52px repeat(7,minmax(0,1fr));border:0.5px solid #ddd;border-radius:8px;overflow:hidden;}
+    .wk-hdr{background:#f5f5f5;padding:6px 4px;text-align:center;font-size:11px;color:#666;border-bottom:0.5px solid #ddd;border-right:0.5px solid #ddd;}
+    .wk-hdr:last-child{border-right:none;}
+    .wk-time{font-size:10px;color:#888;padding:4px 6px;border-right:0.5px solid #ddd;border-bottom:0.5px solid #ddd;text-align:right;}
+    .wk-cell{min-height:34px;border-right:0.5px solid #ddd;border-bottom:0.5px solid #ddd;cursor:pointer;padding:2px 3px;transition:background .1s;}
+    .wk-cell:last-child{border-right:none;}
+    .wk-cell:hover{background:#f5f5f5;}
+    .wk-cell.has-ev{background:#E6F1FB;}
+
+    /* DAY VIEW */
+    .day-view-hdr{font-size:14px;font-weight:500;margin-bottom:.75rem;display:flex;align-items:center;gap:10px;}
+    .day-slot{display:grid;grid-template-columns:52px 1fr;gap:0;font-size:13px;}
+    .day-time{color:#888;padding:6px 8px 6px 0;font-size:11px;text-align:right;border-bottom:0.5px solid #ddd;}
+    .day-cell{border-left:0.5px solid #ddd;border-bottom:0.5px solid #ddd;min-height:36px;padding:4px 8px;cursor:pointer;transition:background .1s;}
+    .day-cell:hover{background:#f5f5f5;}
+    .day-ev{font-size:11px;padding:2px 6px;border-radius:3px;margin-bottom:2px;}
+
+    /* SIDE PANEL (event form) */
+    .panel{background:#fff;border:0.5px solid #ddd;border-radius:8px;padding:1rem 1.25rem;margin-bottom:1rem;box-shadow: 0 1px 3px rgba(0,0,0,0.02);}
+    .pt{font-size:13px;color:#444;font-weight:600;margin-bottom:.75rem;display:flex;align-items:center;gap:6px;}
+    .field{margin-bottom:.6rem;}
+    .field label{font-size:11px;color:#666;display:block;margin-bottom:3px;}
+    .field input[type=text],.field input[type=date],.field input[type=time],.field select,.field textarea{width:100%;font-size:13px;padding:6px 8px;border:0.5px solid #ccc;border-radius:6px;font-family:inherit;}
+    .field textarea{min-height:52px;resize:vertical;}
+    .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+    .ev-list{max-height:180px;overflow-y:auto;}
+    .ev-item{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:0.5px solid #eee;font-size:13px;}
+    .ev-item:last-child{border-bottom:none;}
+    .ev-item .ev-name{flex:1;}
+    .ev-item .ev-time-label{font-size:11px;color:#888;}
+
+    /* TASKS & HABITS inline */
+    .task-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:0.5px solid #eee;font-size:13px;}
+    .task-row:last-child{border-bottom:none;}
+    .task-row input[type=checkbox]{width:15px;height:15px;cursor:pointer;}
+    .task-row .tn{flex:1;}
+    .done{text-decoration:line-through;color:#888;}
+    .badge{font-size:10px;padding:2px 6px;border-radius:12px;white-space:nowrap;}
+    .bw{background:#E6F1FB;color:#0C447C;}
+    .bh{background:#E1F5EE;color:#085041;}
+    .bf{background:#FAEEDA;color:#633806;}
+    .bl{background:#EEEDFE;color:#3C3489;}
+    .br{background:#FCEBEB;color:#791F1F;}
+    .add-row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;}
+    .add-row input[type=text]{flex:1;min-width:100px;height:32px;font-size:12px;padding:0 8px;border:0.5px solid #ccc;border-radius:6px;}
+    .add-row select{height:32px;font-size:12px;border:0.5px solid #ccc;border-radius:6px;padding:0 6px;background:#fff;}
+    .add-row button, button{height:32px;padding:0 12px;font-size:12px;background:#185FA5;color:#fff;border:none;border-radius:6px;cursor:pointer;transition: background 0.2s;}
+    button:hover{background:#124980;}
+    
+    .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1rem;}
+    .met{background:#f8f9fa;border-radius:6px;padding:.75rem 1rem;border: 1px solid #eee;}
+    .ml{font-size:11px;color:#666;margin-bottom:3px;display:flex;align-items:center;gap:4px;}
+    .mv{font-size:18px;font-weight:600;}
+    .mv.b{color:#185FA5;}.mv.g{color:#1D9E75;}.mv.r{color:#A32D2D;}.mv.a{color:#BA7517;}
+    .pbar{height:4px;background:#eee;border-radius:2px;margin-top:4px;}
+    .pfill{height:4px;border-radius:2px;background:#185FA5;}
+    .pfill.g{background:#1D9E75;}
+    .habit-week{display:flex;gap:4px;}
+    .hdot{width:20px;height:20px;border-radius:50%;border:0.5px solid #ccc;background:transparent;cursor:pointer;font-size:9px;color:#777;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+    .hdot.on{background:#1D9E75;border-color:#1D9E75;color:#fff;}
+    
+    /* ปรับแต่ง UI ค่าน้ำดื่มใหม่ */
+    .water-container{display:flex;align-items:center;gap:15px;margin-top:8px;}
+    .water-btn{width:32px;height:32px;border-radius:50%;background:#e6f1fb;color:#185FA5;font-size:16px;font-weight:bold;display:flex;align-items:center;justify-content:center;border:none;cursor:pointer;}
+    .water-btn:hover{background:#cce3f8;}
+    .water-grid-layout{display:flex;gap:6px;flex-wrap:wrap;}
+    .w-drop{font-size:20px;color:#ccc;transition: color 0.2s;}
+    .w-drop.active{color:#185FA5; animation: bounce 0.3s ease;}
+    @keyframes bounce { 0%, 100% {transform: scale(1);} 50% {transform: scale(1.2);} }
+
+    .mood-row{display:flex;gap:8px;}
+    .mbtn{width:36px;height:36px;border-radius:50%;border:0.5px solid #ccc;background:transparent;font-size:18px;cursor:pointer;transition:all .15s;}
+    .mbtn.on{border:2px solid #111;transform:scale(1.12);}
+    .pomo-wrap{display:flex;align-items:center;gap:14px;padding:10px 0;}
+    .pomo-c{width:70px;height:70px;border-radius:50%;border:2px solid #ccc;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:600;font-family:monospace;}
+    .pomo-c.run{border-color:#185FA5;color:#185FA5;box-shadow: 0 0 8px rgba(24,95,165,0.2);}
+    .fin-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:0.5px solid #eee;font-size:13px;}
+    .fin-row:last-child{border-bottom:none;}
+    .inc{color:#1D9E75;font-weight:500;}.exp{color:#A32D2D;font-weight:500;}
+    </style>
+</head>
+<body>
+
+<div class="app">
+<div class="topbar">
+  <div class="app-title"><i class="ti ti-layout-dashboard" aria-hidden="true" style="font-size:20px;"></i>Life Planner</div>
+  <div class="nav-tabs">
+    <button class="nt on" onclick="sw('calendar',this)"><i class="ti ti-calendar" aria-hidden="true"></i>ปฏิทิน</button>
+    <button class="nt" onclick="sw('tasks',this)"><i class="ti ti-checklist" aria-hidden="true"></i>งาน</button>
+    <button class="nt" onclick="sw('habits',this)"><i class="ti ti-repeat" aria-hidden="true"></i>Habits</button>
+    <button class="nt" onclick="sw('finance',this)"><i class="ti ti-coins" aria-hidden="true"></i>การเงิน</button>
+    <button class="nt" onclick="sw('health',this)"><i class="ti ti-heart" aria-hidden="true"></i>สุขภาพ</button>
+    <button class="nt" onclick="sw('pomo',this)"><i class="ti ti-player-play" aria-hidden="true"></i>Pomodoro</button>
+  </div>
+</div>
+
+<div class="sec on" id="sec-calendar">
+  <div class="cal-header">
+    <button class="cal-nav" onclick="moveMonth(-1)"><i class="ti ti-chevron-left" aria-hidden="true"></i></button>
+    <div class="cal-month" id="cal-month-label"></div>
+    <button class="cal-nav" onclick="moveMonth(1)"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
+  </div>
+  <div class="view-switch">
+    <button class="vs on" onclick="setView('month',this)">รายเดือน</button>
+    <button class="vs" onclick="setView('week',this)">รายสัปดาห์</button>
+    <button class="vs" onclick="setView('day',this)">รายวัน</button>
+  </div>
+  <div id="cal-body"></div>
+
+  <div class="panel" style="margin-top:1rem;" id="ev-form-panel">
+    <div class="pt"><i class="ti ti-plus" aria-hidden="true"></i>เพิ่มกิจกรรม <span id="ev-date-label" style="color:#185FA5;font-size:13px;"></span></div>
+    <div class="row2">
+      <div class="field"><label>ชื่อกิจกรรม</label><input type="text" id="ev-name" placeholder="เช่น ประชุม, ออกกำลังกาย" /></div>
+      <div class="field"><label>ประเภท</label>
+        <select id="ev-cat" style="height:36px;font-size:13px;border:0.5px solid #ccc;border-radius:6px;padding:0 8px;background:#fff;width:100%;">
+          <option value="work">งาน</option>
+          <option value="health">สุขภาพ</option>
+          <option value="finance">การเงิน</option>
+          <option value="life">ชีวิต</option>
+          <option value="urgent">เร่งด่วน</option>
+        </select>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>วันที่</label><input type="date" id="ev-date" /></div>
+      <div class="field"><label>เวลา</label><input type="time" id="ev-time" value="09:00" /></div>
+    </div>
+    <div class="field"><label>หมายเหตุ</label><textarea id="ev-note" placeholder="รายละเอียดเพิ่มเติม..."></textarea></div>
+    <button onclick="addEvent()" style="font-size:13px;width:100%;height:36px;"><i class="ti ti-plus" aria-hidden="true" style="margin-right:4px;"></i>บันทึกกิจกรรม</button>
+  </div>
+
+  <div class="panel" id="day-events-panel" style="display:none;">
+    <div class="pt" id="day-ev-title"><i class="ti ti-calendar-event" aria-hidden="true"></i>กิจกรรมวันที่เลือก</div>
+    <div class="ev-list" id="day-ev-list"></div>
+  </div>
+</div>
+
+<div class="sec" id="sec-tasks">
+  <div class="g3">
+    <div class="met"><div class="ml"><i class="ti ti-checklist" aria-hidden="true"></i>ทั้งหมด</div><div class="mv b" id="tk-all">0</div></div>
+    <div class="met"><div class="ml"><i class="ti ti-clock" aria-hidden="true"></i>ค้างอยู่</div><div class="mv a" id="tk-pend">0</div></div>
+    <div class="met"><div class="ml"><i class="ti ti-check" aria-hidden="true"></i>เสร็จแล้ว</div><div class="mv g" id="tk-done">0</div></div>
+  </div>
+  <div class="panel">
+    <div class="pt"><i class="ti ti-list-check" aria-hidden="true"></i>รายการงาน</div>
+    <div id="task-list"></div>
+    <div class="add-row">
+      <input type="text" id="new-task" placeholder="เพิ่มงานใหม่..." />
+      <select id="task-cat">
+        <option value="work">งาน</option>
+        <option value="health">สุขภาพ</option>
+        <option value="finance">การเงิน</option>
+        <option value="life">ชีวิต</option>
+        <option value="urgent">เร่งด่วน</option>
+      </select>
+      <button onclick="addTask()"><i class="ti ti-plus" aria-hidden="true"></i></button>
+    </div>
+  </div>
+</div>
+
+<div class="sec" id="sec-habits">
+  <div class="panel">
+    <div class="pt"><i class="ti ti-repeat" aria-hidden="true"></i>Habit tracker — สัปดาห์นี้</div>
+    <div id="habit-list"></div>
+  </div>
+  <div class="panel">
+    <div class="pt"><i class="ti ti-droplet" aria-hidden="true"></i>น้ำดื่มวันนี้</div>
+    <div class="water-container">
+        <button class="water-btn" onclick="changeWater(-1)"><i class="ti ti-minus"></i></button>
+        <div class="water-grid-layout" id="water-wrap"></div>
+        <button class="water-btn" onclick="changeWater(1)"><i class="ti ti-plus"></i></button>
+        <div style="font-size:14px; font-weight:600; color:#185FA5; margin-left: auto;" id="water-lbl">0/8 แก้ว</div>
+    </div>
+  </div>
+</div>
+
+<div class="sec" id="sec-finance">
+  <div class="g3">
+    <div class="met"><div class="ml"><i class="ti ti-trending-up" aria-hidden="true"></i>รายรับ</div><div class="mv g" id="fin-inc">฿0</div></div>
+    <div class="met"><div class="ml"><i class="ti ti-trending-down" aria-hidden="true"></i>รายจ่าย</div><div class="mv r" id="fin-exp">฿0</div></div>
+    <div class="met"><div class="ml"><i class="ti ti-wallet" aria-hidden="true"></i>คงเหลือ</div><div class="mv" id="fin-net">฿0</div></div>
+  </div>
+  <div class="panel">
+    <div class="pt"><i class="ti ti-receipt" aria-hidden="true"></i>รายการ</div>
+    <div id="fin-list"></div>
+    <div class="add-row" style="margin-top:10px;">
+      <input type="text" id="fin-desc" placeholder="รายการ..." />
+      <input type="number" id="fin-amt" placeholder="฿" style="width:90px;height:32px;font-size:12px; border:0.5px solid #ccc; border-radius:6px; padding:0 6px;" />
+      <select id="fin-type">
+        <option value="income">รายรับ</option>
+        <option value="expense">รายจ่าย</option>
+      </select>
+      <button onclick="addFin()"><i class="ti ti-plus" aria-hidden="true"></i></button>
+    </div>
+  </div>
+</div>
+
+<div class="sec" id="sec-health">
+  <div class="panel">
+    <div class="pt"><i class="ti ti-mood-smile" aria-hidden="true"></i>อารมณ์วันนี้</div>
+    <div class="mood-row" id="mood-row">
+      <button class="mbtn" data-m="😄" onclick="setMood(this)">😄</button>
+      <button class="mbtn" data-m="🙂" onclick="setMood(this)">🙂</button>
+      <button class="mbtn" data-m="😐" onclick="setMood(this)">😐</button>
+      <button class="mbtn" data-m="😔" onclick="setMood(this)">😔</button>
+      <button class="mbtn" data-m="😤" onclick="setMood(this)">😤</button>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="pt"><i class="ti ti-pencil" aria-hidden="true"></i>บันทึกประจำวัน</div>
+    <textarea id="journal" style="width:100%;min-height:80px;font-size:13px;border:0.5px solid #ccc;border-radius:6px;padding:8px;resize:vertical;" placeholder="วันนี้เป็นยังไงบ้าง..."></textarea>
+    <button onclick="saveJournal()" style="font-size:12px;margin-top:6px;"><i class="ti ti-device-floppy" aria-hidden="true" style="margin-right:3px;"></i>บันทึก</button>
+    <span id="j-saved" style="font-size:11px;color:#1D9E75;margin-left:8px;"></span>
+  </div>
+  <div class="panel">
+    <div class="pt"><i class="ti ti-run" aria-hidden="true"></i>กิจกรรมสุขภาพ</div>
+    <label class="task-row" style="cursor:pointer;"><input type="checkbox" id="hc1"> <span class="tn">ออกกำลังกาย</span></label>
+    <label class="task-row" style="cursor:pointer;"><input type="checkbox" id="hc2"> <span class="tn">นอนหลับ 7+ ชั่วโมง</span></label>
+    <label class="task-row" style="cursor:pointer;"><input type="checkbox" id="hc3"> <span class="tn">ทานอาหารครบ 3 มื้อ</span></label>
+    <label class="task-row" style="cursor:pointer;"><input type="checkbox" id="hc4"> <span class="tn">นั่งสมาธิ / พักผ่อนจิตใจ</span></label>
+  </div>
+</div>
+
+<div class="sec" id="sec-pomo">
+  <div class="panel">
+    <div class="pt"><i class="ti ti-player-play" aria-hidden="true"></i>Pomodoro timer</div>
+    <div class="pomo-wrap">
+      <div class="pomo-c" id="pomo-disp">25:00</div>
+      <div style="flex:1;">
+        <div style="font-size:11px;color:#666;margin-bottom:3px;">กำลังโฟกัส</div>
+        <div style="font-size:13px;font-weight:500;" id="pomo-task-disp">— ยังไม่ได้เลือก —</div>
+        <div style="display:flex;gap:6px;margin-top:8px;">
+          <button onclick="pomoToggle()" id="pomo-btn" style="font-size:12px;padding:0 12px;height:30px;"><i class="ti ti-player-play" aria-hidden="true" style="margin-right:3px;"></i>เริ่ม</button>
+          <button onclick="pomoReset()" style="font-size:12px;padding:0 12px;height:30px; background:#666;"><i class="ti ti-refresh" aria-hidden="true" style="margin-right:3px;"></i>รีเซต</button>
+        </div>
+      </div>
+    </div>
+    <div style="font-size:12px;color:#666;">รอบทั้งหมดวันนี้: <span id="pomo-cnt" style="font-weight:500;color:#000;">0</span></div>
+  </div>
+  <div class="panel">
+    <div class="pt"><i class="ti ti-list" aria-hidden="true"></i>เลือกงานที่ต้องการโฟกัส</div>
+    <div id="pomo-pick"></div>
+  </div>
+</div>
+
+</div>
+
+<script>
+const now = new Date();
+const todayStr = now.toISOString().slice(0,10);
+let curYear = now.getFullYear();
+let curMonth = now.getMonth();
+let selDate = todayStr;
+let calView = 'month';
+let weekOffset = 0;
+
+const defaultState = {
+  events:[
+    {id:1,date:todayStr,time:'09:00',name:'ประชุมทีม',cat:'work',note:''},
+    {id:2,date:todayStr,time:'18:00',name:'ออกกำลังกาย',cat:'health',note:''},
+  ],
+  tasks:[
+    {id:1,text:'เตรียม presentation',cat:'work',done:false},
+    {id:2,text:'จ่ายบิลค่าไฟ',cat:'finance',done:false},
+    {id:3,text:'โทรหาครอบครัว',cat:'life',done:false},
+  ],
+  habits:[
+    {name:'ออกกำลังกาย',days:[0,0,0,0,0,0,0]},
+    {name:'อ่านหนังสือ',days:[0,0,0,0,0,0,0]},
+    {name:'นั่งสมาธิ',days:[0,0,0,0,0,0,0]},
+    {name:'เขียน journal',days:[0,0,0,0,0,0,0]},
+  ],
+  water:0,
+  finance:[
+    {desc:'เงินเดือน',type:'income',amt:25000},
+    {desc:'ค่าอาหาร',type:'expense',amt:3500},
+  ],
+  mood:'',
+  journal:'',
+};
+
+function loadData() {
+  const localData = localStorage.getItem('life_planner_data');
+  if (localData) {
+    try { return JSON.parse(localData); } catch (e) { return {...defaultState}; }
+  }
+  return {...defaultState};
+}
+
+function saveData() {
+  localStorage.setItem('life_planner_data', JSON.stringify(S));
+}
+
+const S = loadData();
+S.pomoSec = 25*60; S.pomoRun = false; S.pomoTimer = null; S.pomoCnt = 0; S.pomoTaskId = null;
+
+const DAYS_TH = ['อา','จ','อ','พ','พฤ','ศ','ส'];
+const MONTHS_TH = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const HOURS = ['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00','21:00'];
+const CAT_CLS = {work:'ev-work',health:'ev-health',finance:'ev-finance',life:'ev-life',urgent:'ev-urgent'};
+const CAT_BADGE = {work:'bw',health:'bh',finance:'bf',life:'bl',urgent:'br'};
+const CAT_TH = {work:'งาน',health:'สุขภาพ',finance:'การเงิน',life:'ชีวิต',urgent:'เร่งด่วน'};
+
+// ฟังก์ชันสร้างเสียงบี๊บแจ้งเตือน Pomodoro (ไม่ต้องพึ่งไฟล์เสียงจากนอกเว็บ)
+function playAlertSound() {
+  try {
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const oscillator = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+    
+    oscillator.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+    
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(587.33, audioCtx.currentTime); // โน้ต D5
+    gainNode.gain.setValueAtTime(0.5, audioCtx.currentTime);
+    
+    oscillator.start();
+    // ให้ส่งเสียงยาว 0.6 วินาที
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.6);
+    oscillator.stop(audioCtx.currentTime + 0.6);
+  } catch(e) { console.log("Audio play blocked/unsupported"); }
+}
+
+function sw(name, btn) {
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('on'));
+  document.querySelectorAll('.nt').forEach(t=>t.classList.remove('on'));
+  document.getElementById('sec-'+name).classList.add('on');
+  btn.classList.add('on');
+  if(name==='calendar') renderCal();
+  if(name==='tasks') renderTasks();
+  if(name==='habits') renderHabits();
+  if(name==='finance') renderFin();
+  if(name==='pomo') renderPomoPick();
+}
+
+function setView(v, btn) {
+  calView = v;
+  document.querySelectorAll('.vs').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  if(v==='week') weekOffset=0;
+  renderCal();
+}
+
+function moveMonth(d) {
+  if(calView==='month'){
+    curMonth+=d; if(curMonth>11){curMonth=0;curYear++;} if(curMonth<0){curMonth=11;curYear--;}
+  } else if(calView==='week') {
+    weekOffset+=d;
+  } else if(calView==='day') {
+    const dt=new Date(selDate); dt.setDate(dt.getDate()+d); selDate=dt.toISOString().slice(0,10);
+  }
+  renderCal();
+}
+
+function renderCal() {
+  if(calView==='month') renderMonth();
+  else if(calView==='week') renderWeek();
+  else renderDay();
+}
+
+function evDotsHtml(dateStr, max=3) {
+  const evs = S.events.filter(e=>e.date===dateStr);
+  return evs.slice(0,max).map(e=>`<div class="ev-dot ${CAT_CLS[e.cat]||'ev-work'}">${e.time?e.time+' ':''} ${e.name}</div>`).join('') + (evs.length>max?`<div style="font-size:9px;color:var(--color-text-tertiary);">+${evs.length-max}</div>`:'');
+}
+
+function renderMonth() {
+  document.getElementById('cal-month-label').textContent = `${MONTHS_TH[curMonth]} ${curYear+543}`;
+  const first = new Date(curYear, curMonth, 1).getDay();
+  const daysInMonth = new Date(curYear, curMonth+1, 0).getDate();
+  const prevDays = new Date(curYear, curMonth, 0).getDate();
+  let html = DAYS_TH.map(d=>`<div class="cal-day-hdr">${d}</div>`).join('');
+  let day=1, nextDay=1;
+  const total = Math.ceil((first+daysInMonth)/7)*7;
+  for(let i=0;i<total;i++){
+    let dateStr,cls='cal-cell',num;
+    if(i<first){num=prevDays-first+i+1;const d=new Date(curYear,curMonth-1,num);dateStr=d.toISOString().slice(0,10);cls+=' other';}
+    else if(day<=daysInMonth){num=day;const d=new Date(curYear,curMonth,num);dateStr=d.toISOString().slice(0,10);day++;}
+    else{num=nextDay;const d=new Date(curYear,curMonth+1,num);dateStr=d.toISOString().slice(0,10);nextDay++;cls+=' other';}
+    if(dateStr===todayStr)cls+=' today';
+    if(dateStr===selDate)cls+=' selected';
+    html+=`<div class="${cls}" onclick="selectDate('${dateStr}')"><div class="cal-num">${num}</div>${evDotsHtml(dateStr)}</div>`;
+  }
+  document.getElementById('cal-body').innerHTML=`<div class="cal-grid">${html}</div>`;
+  updateEvPanel();
+}
+
+function renderWeek() {
+  const base = new Date();
+  base.setDate(base.getDate() - base.getDay() + weekOffset*7);
+  const weekDates = Array.from({length:7},(_,i)=>{const d=new Date(base);d.setDate(base.getDate()+i);return d;});
+  document.getElementById('cal-month-label').textContent = `สัปดาห์ ${weekDates[0].toLocaleDateString('th-TH',{day:'numeric',month:'short'})} – ${weekDates[6].toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'})}`;
+  let html=`<div class="wk-hdr"></div>`+weekDates.map(d=>{
+    const ds=d.toISOString().slice(0,10);
+    const isToday=ds===todayStr;
+    return`<div class="wk-hdr" style="${isToday?'background:#e6f1fb;color:#185FA5;':''}">${DAYS_TH[d.getDay()]} ${d.getDate()}</div>`;
+  }).join('');
+  HOURS.forEach(h=>{
+    html+=`<div class="wk-time">${h}</div>`;
+    weekDates.forEach(d=>{
+      const ds=d.toISOString().slice(0,10);
+      const ev=S.events.find(e=>e.date===ds&&e.time===h);
+      html+=`<div class="wk-cell ${ev?'has-ev':''}" onclick="selectDate('${ds}','${h}')" title="${ev?ev.name:''}">${ev?`<div style="font-size:10px;color:#0C447C;">${ev.name}</div>`:''}`;
+      html+=`</div>`;
+    });
+  });
+  document.getElementById('cal-body').innerHTML=`<div class="week-grid">${html}</div>`;
+}
+
+function renderDay() {
+  const d = new Date(selDate);
+  document.getElementById('cal-month-label').textContent = d.toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const dayEvs = S.events.filter(e=>e.date===selDate).sort((a,b)=>a.time.localeCompare(b.time));
+  let html='';
+  HOURS.forEach(h=>{
+    const ev=dayEvs.filter(e=>e.time===h);
+    html+=`<div class="day-time">${h}</div><div class="day-cell" onclick="prefillTime('${h}')">`;
+    ev.forEach(e=>html+=`<div class="day-ev ${CAT_CLS[e.cat]||'ev-work'}">${e.name} <i class="ti ti-trash" aria-hidden="true" onclick="rmEvent(${e.id},event)" style="cursor:pointer;font-size:11px;margin-left:4px;"></i></div>`);
+    html+=`</div>`;
+  });
+  document.getElementById('cal-body').innerHTML=`<div class="day-slot">${html}</div>`;
+}
+
+function prefillTime(h){document.getElementById('ev-time').value=h;}
+
+function selectDate(ds, time='') {
+  selDate=ds;
+  if(time) document.getElementById('ev-time').value=time;
+  document.getElementById('ev-date').value=ds;
+  const d=new Date(ds);
+  document.getElementById('ev-date-label').textContent=d.toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'});
+  if(calView==='month') renderMonth();
+  updateEvPanel();
+}
+
+function updateEvPanel() {
+  const evs=S.events.filter(e=>e.date===selDate).sort((a,b)=>a.time.localeCompare(b.time));
+  const panel=document.getElementById('day-events-panel');
+  if(evs.length>0){
+    panel.style.display='block';
+    const d=new Date(selDate);
+    document.getElementById('day-ev-title').innerHTML=`<i class="ti ti-calendar-event" aria-hidden="true"></i>กิจกรรม ${d.toLocaleDateString('th-TH',{day:'numeric',month:'long'})}`;
+    document.getElementById('day-ev-list').innerHTML=evs.map(e=>`
+      <div class="ev-item">
+        <span class="badge ${CAT_BADGE[e.cat]||'bw'}">${CAT_TH[e.cat]}</span>
+        <span class="ev-time-label">${e.time}</span>
+        <span class="ev-name">${e.name}</span>
+        <i class="ti ti-trash" aria-hidden="true" onclick="rmEvent(${e.id},event)" style="cursor:pointer;font-size:13px;color:#888;"></i>
+      </div>`).join('');
+  } else { panel.style.display='none'; }
+}
+
+function addEvent(){
+  const name=document.getElementById('ev-name').value.trim();
+  const date=document.getElementById('ev-date').value||selDate;
+  const time=document.getElementById('ev-time').value;
+  const cat=document.getElementById('ev-cat').value;
+  const note=document.getElementById('ev-note').value;
+  if(!name)return;
+  S.events.push({id:Date.now(),date,time,name,cat,note});
+  document.getElementById('ev-name').value='';document.getElementById('ev-note').value='';
+  selDate=date;
+  saveData();
+  renderCal();updateEvPanel();
+}
+
+function rmEvent(id,e){e.stopPropagation();S.events=S.events.filter(ev=>ev.id!==id);saveData();renderCal();updateEvPanel();}
+
+function renderTasks(){
+  const done=S.tasks.filter(t=>t.done).length;
+  document.getElementById('tk-all').textContent=S.tasks.length;
+  document.getElementById('tk-pend').textContent=S.tasks.length-done;
+  document.getElementById('tk-done').textContent=done;
+  document.getElementById('task-list').innerHTML=S.tasks.map(t=>`
+    <div class="task-row">
+      <input type="checkbox" ${t.done?'checked':''} onchange="toggleTask(${t.id})">
+      <span class="tn ${t.done?'done':''}">${t.text}</span>
+      <span class="badge ${CAT_BADGE[t.cat]||'bw'}">${CAT_TH[t.cat]}</span>
+      <i class="ti ti-trash" aria-hidden="true" onclick="rmTask(${t.id})" style="cursor:pointer;font-size:13px;color:#888;"></i>
+    </div>`).join('');
+}
+function toggleTask(id){const t=S.tasks.find(t=>t.id===id);if(t)t.done=!t.done;saveData();renderTasks();}
+function rmTask(id){S.tasks=S.tasks.filter(t=>t.id!==id);saveData();renderTasks();}
+function addTask(){
+  const text=document.getElementById('new-task').value.trim();if(!text)return;
+  S.tasks.push({id:Date.now(),text,cat:document.getElementById('task-cat').value,done:false});
+  document.getElementById('new-task').value='';saveData();renderTasks();
+}
+
+function renderHabits(){
+  document.getElementById('habit-list').innerHTML=S.habits.map((h,hi)=>{
+    const done=h.days.filter(Boolean).length;
+    const pct=Math.round(done/7*100);
+    return`<div style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+        <span style="font-size:13px;">${h.name}</span>
+        <div class="habit-week">${h.days.map((d,di)=>`<div class="hdot ${d?'on':''}" onclick="toggleHabit(${hi},${di})">${DAYS_TH[di]}</div>`).join('')}</div>
+      </div>
+      <div class="pbar"><div class="pfill g" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('');
+  
+  // แสดงผลหยดน้ำดีไซน์ใหม่ 8 แก้ว/หยด
+  const el=document.getElementById('water-wrap');
+  let waterHtml = '';
+  for(let i=0; i<8; i++) {
+    waterHtml += `<i class="ti ti-droplet-filled w-drop ${i < S.water ? 'active' : ''}"></i>`;
+  }
+  el.innerHTML = waterHtml;
+  document.getElementById('water-lbl').textContent=`${S.water}/8 แก้ว`;
+}
+
+function toggleHabit(hi,di){S.habits[hi].days[di]=S.habits[hi].days[di]?0:1;saveData();renderHabits();}
+
+// ฟังก์ชันปรับน้ำดื่มผ่านปุ่ม + และ - 
+function changeWater(val) {
+  let newWater = S.water + val;
+  if (newWater >= 0 && newWater <= 8) {
+    S.water = newWater;
+    saveData();
+    renderHabits();
+  }
+}
+
+function renderFin(){
+  const inc=S.finance.filter(f=>f.type==='income').reduce((s,f)=>s+f.amt,0);
+  const exp=S.finance.filter(f=>f.type==='expense').reduce((s,f)=>s+f.amt,0);
+  document.getElementById('fin-inc').textContent='฿'+inc.toLocaleString();
+  document.getElementById('fin-exp').textContent='฿'+exp.toLocaleString();
+  const net=inc-exp;
+  const ne=document.getElementById('fin-net');
+  ne.textContent='฿'+net.toLocaleString();ne.className='mv '+(net>=0?'g':'r');
+  document.getElementById('fin-list').innerHTML=[...S.finance].reverse().slice(0,8).map(f=>`
+    <div class="fin-row"><span>${f.desc}</span><span class="${f.type==='income'?'inc':'exp'}">${f.type==='income'?'+':'-'}฿${f.amt.toLocaleString()}</span></div>`).join('');
+}
+function addFin(){
+  const desc=document.getElementById('fin-desc').value.trim();
+  const amt=parseFloat(document.getElementById('fin-amt').value);
+  const type=document.getElementById('fin-type').value;
+  if(!desc||!amt)return;
+  S.finance.push({desc,type,amt});
+  document.getElementById('fin-desc').value='';document.getElementById('fin-amt').value='';
+  saveData();renderFin();
+}
+
+function setMood(btn){
+  document.querySelectorAll('.mbtn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');S.mood=btn.dataset.m;saveData();
+}
+function saveJournal(){
+  S.journal=document.getElementById('journal').value;saveData();
+  const el=document.getElementById('j-saved');el.textContent='✓ บันทึกแล้ว';
+  setTimeout(()=>el.textContent='',2000);
+}
+
+function renderPomoPick(){
+  document.getElementById('pomo-pick').innerHTML=S.tasks.filter(t=>!t.done).map(t=>`
+    <div class="task-row" onclick="pomoSelect(${t.id})" style="cursor:pointer;${S.pomoTaskId===t.id?'background:#eee;border-radius:6px;':''}">
+      <span class="tn">${t.text}</span>
+      <span class="badge ${CAT_BADGE[t.cat]||'bw'}">${CAT_TH[t.cat]}</span>
+    </div>`).join('');
+  pomoDisp();
+}
+function pomoSelect(id){S.pomoTaskId=id;renderPomoPick();}
+function pomoDisp(){
+  const m=Math.floor(S.pomoSec/60),s=S.pomoSec%60;
+  document.getElementById('pomo-disp').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  document.getElementById('pomo-disp').className='pomo-c'+(S.pomoRun?' run':'');
+  document.getElementById('pomo-cnt').textContent=S.pomoCnt;
+  const t=S.pomoTaskId?S.tasks.find(t=>t.id===S.pomoTaskId):null;
+  document.getElementById('pomo-task-disp').textContent=t?t.text:'— ยังไม่ได้เลือก —';
+  const btn=document.getElementById('pomo-btn');
+  btn.innerHTML=S.pomoRun?'<i class="ti ti-player-pause" aria-hidden="true" style="margin-right:3px;"></i>หยุด':'<i class="ti ti-player-play" aria-hidden="true" style="margin-right:3px;"></i>เริ่ม';
+}
+function pomoToggle(){
+  if(S.pomoRun){clearInterval(S.pomoTimer);S.pomoRun=false;}
+  else{S.pomoRun=true;S.pomoTimer=setInterval(()=>{
+    S.pomoSec--;
+    if(S.pomoSec<=0){
+      clearInterval(S.pomoTimer);
+      S.pomoRun=false;
+      S.pomoSec=25*60;
+      S.pomoCnt++;
+      playAlertSound(); // เรียกฟังก์ชันส่งเสียงเตือนเมื่อหมดเวลา 25 นาที
+    }
+    pomoDisp();
+  },1000);}pomoDisp();
+}
+function pomoReset(){clearInterval(S.pomoTimer);S.pomoRun=false;S.pomoSec=25*60;pomoDisp();}
+
+function initFields(){
+  if(S.journal) document.getElementById('journal').value = S.journal;
+  if(S.mood){
+    const b = document.querySelector(`.mbtn[data-m="${S.mood}"]`);
+    if(b) b.classList.add('on');
+  }
+}
+
+document.getElementById('ev-date').value=todayStr;
+document.getElementById('ev-date-label').textContent=now.toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'});
+renderCal();
+initFields();
+</script>
+</body>
+</html>
